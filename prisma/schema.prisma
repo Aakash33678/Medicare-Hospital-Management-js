@@ -1,0 +1,94 @@
+// Note: This requires DATABASE_URL and generating Prisma Client outside this preview.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PriorityLevel {
+  emergency
+  high
+  normal
+  low
+}
+
+enum QueueStatus {
+  waiting
+  in_progress
+  done
+}
+
+model Doctor {
+  id          String   @id @default(cuid())
+  name        String
+  email       String   @unique
+  passwordHash String
+  department  String?
+  available   Boolean  @default(true)
+  consultations Consultation[]
+  queueEntries QueueEntry[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Receptionist {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Patient {
+  id            String   @id @default(cuid())
+  humanId       String?  @unique
+  name          String
+  age           Int
+  gender        String
+  symptoms      String?
+  priorityLevel PriorityLevel
+  status        String    @default("registered")
+  consultations Consultation[]
+  queueEntries  QueueEntry[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model QueueEntry {
+  id            String        @id @default(cuid())
+  patient       Patient       @relation(fields: [patientId], references: [id])
+  patientId     String
+  doctor        Doctor?       @relation(fields: [doctorId], references: [id])
+  doctorId      String?
+  ward          Ward?         @relation(fields: [wardId], references: [id])
+  wardId        String?
+  priorityLevel PriorityLevel
+  status        QueueStatus   @default(waiting)
+  createdAt     DateTime      @default(now())
+
+  @@index([status, priorityLevel, createdAt])
+}
+
+model Ward {
+  id         String       @id @default(cuid())
+  name       String       @unique
+  capacity   Int
+  occupied   Int          @default(0)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  queueEntries QueueEntry[]
+}
+
+model Consultation {
+  id        String   @id @default(cuid())
+  doctor    Doctor   @relation(fields: [doctorId], references: [id])
+  doctorId  String
+  patient   Patient  @relation(fields: [patientId], references: [id])
+  patientId String
+  startTime DateTime @default(now())
+  endTime   DateTime?
+  notes     String?
+}
